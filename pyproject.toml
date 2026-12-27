@@ -20,17 +20,18 @@ classifiers = [
     "Programming Language :: Python :: 3 :: Only",
 ]
 dependencies = [
-    "networkx (>=3.4,<4.0)",
-    "pypacker (>=5.4,<6.0)",
-    "pillow (>=13.0,<14.0)",
     "matplotlib (>=3.11,<4.0)",
-    # numpy >= 2.4 has no wheels for Python 3.11
+    "networkx (>=3.4,<4.0)",
+    "pillow (>=13.0,<14.0)",
+    "pypacker (>=5.4,<6.0)",
+    # Dependency of matplotlib. numpy >= 2.4 has no wheels for Python 3.11.
     "numpy (>=2.3,<2.4) ; python_version < '3.12'",
     "numpy (>=2.5,<3.0) ; python_version >= '3.12'",
-    "gvgen (>=1.0,<2.0)",
-    # needed by gvgen, which does not declare it
-    "six (>=1.17,<2.0)",
 ]
+
+[project.scripts]
+ip-link = "ip_link.cli:main"
+
 
 [project.urls]
 Homepage = "https://github.com/cedricbonhomme/IP-Link"
@@ -39,7 +40,7 @@ Documentation = "https://ip-link.readthedocs.io"
 
 [tool.poetry]
 packages = [
-    { include = "ip-link" }
+    { include = "ip_link" }
 ]
 include = [
     "NEWS.md",
