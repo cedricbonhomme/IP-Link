@@ -1,8 +1,6 @@
 #! /usr/bin/env python
-import operator
 import os
 import random
-from functools import reduce
 
 
 def genere_col():
@@ -41,7 +39,7 @@ while not ligne == "":
     for i in tab[1:]:
         if not i == "-":
             tab2.append(int(i))
-    v = reduce(operator.add, tab2)  # nombre de paquets ou l'ip est source
+    v = sum(tab2)  # nombre de paquets ou l'ip est source
     print(tab)
     dic_ip[tab[0]] += v
 
@@ -79,7 +77,7 @@ karyotype.close()
 
 colors = open("./data/colors.conf", "w")
 id = 0
-for i in range(len(dic_ip)):
+for _ in dic_ip:
     s = "id" + str(id) + " " + genere_col() + "\n"
     colors.write(s)
     id += 1

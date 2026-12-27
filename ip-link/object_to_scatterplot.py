@@ -13,12 +13,18 @@ __copyright__ = (
 )
 __license__ = "GNU General Public License v3 or later (GPLv3+)"
 
+import os
+import shutil
 import subprocess
+import sys
 import pickle
 
 
 def object_to_scatterplot(obj_file, scatter_folder):
     """Generate a scatter plot graph."""
+    if shutil.which("ploticus") is None:
+        sys.exit("Error: ploticus is not installed.")
+
     dic_obj = open(obj_file, "rb")
     if options.verbose:
         print("Loading dictionary...")
@@ -53,7 +59,7 @@ def object_to_scatterplot(obj_file, scatter_folder):
     cmd = [
         "ploticus",
         "-o",
-        scatter_folder + "scatterplot.png",
+        os.path.join(scatter_folder, "scatterplot.png"),
         "-png",
         "./scatterplot/scatterplot",
         "-csmap",
@@ -81,7 +87,7 @@ def object_to_scatterplot(obj_file, scatter_folder):
 
     if options.verbose:
         print("Creating HTML map")
-    html_file = open(scatter_folder + "index.html", "w")
+    html_file = open(os.path.join(scatter_folder, "index.html"), "w")
     html_file.write(html)
     html_file.close()
 

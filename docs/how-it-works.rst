@@ -33,44 +33,48 @@ Structure of the Python serialized object
 
 .. code-block:: python
 
-    >>> dic_ip = {'212.110.251.3' : {'212.110.251.5' : 20, '212.110.251.12' : 16,
-                                    '212.112.245.2' : 451},
-                '212.112.245.2' : {'212.110.251.3' : 48, '80.114.227.3' : 2},
-                .
-                .
-                .
-            }
+    dic_ip = {
+        "212.110.251.3": {
+            "212.110.251.5": 20,
+            "212.110.251.12": 16,
+            "212.112.245.2": 451,
+        },
+        "212.112.245.2": {"212.110.251.3": 48, "80.114.227.3": 2},
+        # ...
+    }
 
 Some tests
 ^^^^^^^^^^
 
-.. code-block:: python
+.. code-block:: pycon
 
     >>> import pickle
-    >>> dic_obj = open("./dic.pyobj", "r")
+    >>> dic_obj = open("./dic.pyobj", "rb")
     >>> dic_ip = pickle.load(dic_obj)
-    >>> for i in dic_ip['212.110.251.3']:
-                a += dic_ip['212.110.251.3'][i]
-    >>> print a
+    >>> a = 0
+    >>> for i in dic_ip["212.110.251.3"]:
+    ...     a += dic_ip["212.110.251.3"][i]
+    ...
+    >>> print(a)
     2815911
-    >>> len(dic_ip['212.110.251.3'])
+    >>> len(dic_ip["212.110.251.3"])
     893436
 
 
 We see here that 212.110.251.3 has contacted 738,585 different IP, for a total of 2,815,911 contacts.
 
-.. code-block:: python
+.. code-block:: pycon
 
-    >>> (len(dic_ip['212.110.251.3'])/(len(dic_ip)*1.0))
+    >>> (len(dic_ip["212.110.251.3"]) / (len(dic_ip) * 1.0))
     18.037144671290417
 
 
 This already represents a significant part of sources ip.
 
-.. code-block:: python
+.. code-block:: pycon
 
-    >>> liste = dic_ip['212.110.251.3'].items() # list of IP contacted by 212.110.251.3
-    >>> liste.sort(key = operator.itemgetter(1), reverse = True)
+    >>> liste = list(dic_ip["212.110.251.3"].items())  # list of IP contacted by 212.110.251.3
+    >>> liste.sort(key=operator.itemgetter(1), reverse=True)
     >>> liste[0]
     ('69.16.172.40', 204909) # most contacted by 212.110.251.3
     >>> liste[1]

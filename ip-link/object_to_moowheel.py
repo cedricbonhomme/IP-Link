@@ -14,12 +14,13 @@ __copyright__ = (
 )
 __license__ = "GNU General Public License v3 or later (GPLv3+)"
 
+import json
 import pickle
 
 
 def object_to_moowheel(obj_file, moo_file):
     """Generate MooWheel file."""
-    dic_obj = open(obj_file)
+    dic_obj = open(obj_file, "rb")
     if options.verbose:
         print("Loading dictionary...")
     dic_ip = pickle.load(dic_obj)
@@ -29,54 +30,36 @@ def object_to_moowheel(obj_file, moo_file):
 
     wheel_data = (
         "<html>\n\t<head>\n\t<title>IP-Link - MooWheel</title>\n\n"
-        + '\t<style type="text/css" media="screen">\n'
-        + "\thtml, body { padding: 0; margin: 0;}\n"
-        + "\tbody {text-align: left; background-color: #000;\n"
-        + "\tpadding: 10px 0 0 10px;}\n"
-        + "\tdiv#canvas {display: block; border: 1px solid #fff;\n"
-        + "\tbackground-color: #000;\n"
-        + "\tfont: 12px Verdana, Tahoma, Arial, sans-serif;"
-        + "\tcolor: #fff;}\n\t</style>\n\n"
-        + '\t<script type="text/javascript" src="./excanvas.js"></script>\n'
-        + '\t<script type="text/javascript" src="./canvastext.js"></script>\n'
-        + '\t<script type="text/javascript" src="./mootools-1.2-core-nc.js"></script>\n'
-        + '\t<script type="text/javascript" src="./mootools-1.2-more.js"></script>\n'
-        + '\t<script type="text/javascript" src="./moowheel.js"></script>\n\n'
-        + '\t<script type="text/javascript">\n'
-        + "\twindow.onload = function() {\n"
-        + "\tvar wheelData = "
+        '\t<style type="text/css" media="screen">\n'
+        "\thtml, body { padding: 0; margin: 0;}\n"
+        "\tbody {text-align: left; background-color: #000;\n"
+        "\tpadding: 10px 0 0 10px;}\n"
+        "\tdiv#canvas {display: block; border: 1px solid #fff;\n"
+        "\tbackground-color: #000;\n"
+        "\tfont: 12px Verdana, Tahoma, Arial, sans-serif;"
+        "\tcolor: #fff;}\n\t</style>\n\n"
+        '\t<script type="text/javascript" src="./excanvas.js"></script>\n'
+        '\t<script type="text/javascript" src="./canvastext.js"></script>\n'
+        '\t<script type="text/javascript" src="./mootools-1.2-core-nc.js"></script>\n'
+        '\t<script type="text/javascript" src="./mootools-1.2-more.js"></script>\n'
+        '\t<script type="text/javascript" src="./moowheel.js"></script>\n\n'
+        '\t<script type="text/javascript">\n'
+        "\twindow.onload = function() {\n"
+        "\tvar wheelData = "
     )
 
-    wheel_data += "["
-    for ip_src in dic_ip:
-        wheel_data += '\t{"id":"' + ip_src + '", "text":" ' + ip_src + '"'
-        wheel_data += ', "connections":['
-
-        for ip_dst in dic_ip[ip_src]:
-            wheel_data += '"' + ip_dst + '",\n\t\t'
-
-        wheel_data = wheel_data[:-4]
-        wheel_data += "]},\n"
-
-    # dst problem
-    dst_fix = []
+    # IP which are only destinations also need an entry, without connections
+    wheel = {ip_src: list(dic_ip[ip_src]) for ip_src in dic_ip}
     for ip_src in dic_ip:
         for ip_dst in dic_ip[ip_src]:
-            if ip_dst not in dic_ip and ip_dst not in dst_fix:
-                wheel_data += (
-                    '\t{"id":"'
-                    + ip_dst
-                    + '", "text":" '
-                    + ip_dst
-                    + '", "connections":[]},\n'
-                )
-                dst_fix.append(ip_dst)
-    # dst problem
-    wheel_data = wheel_data[:-2] + "]"
+            wheel.setdefault(ip_dst, [])
+    wheel_data += json.dumps(
+        [{"id": ip, "text": " " + ip, "connections": wheel[ip]} for ip in wheel]
+    )
 
     wheel_data += (
         "\n\n\tvar wheel = new MooWheel(wheelData, $('canvas'));"
-        + '};\n\t</script>\n\t</head>\n\t<body>\n\t\t<div id="canvas"></div>\n\t</body>\n</html>'
+        '};\n\t</script>\n\t</head>\n\t<body>\n\t\t<div id="canvas"></div>\n\t</body>\n</html>'
     )
 
     if options.verbose:
@@ -106,5 +89,4 @@ if __name__ == "__main__":
 
     (options, args) = parser.parse_args()
 
-    object_to_moowheel(options.obj_file, options.moo_file)
     object_to_moowheel(options.obj_file, options.moo_file)

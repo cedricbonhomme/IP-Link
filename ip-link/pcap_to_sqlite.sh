@@ -1,5 +1,4 @@
-#! /usr/bin/env python
-#-*- coding: utf-8 -*-
+#! /bin/sh
 
 # pcap_to_sqlite.sh
 
@@ -13,7 +12,7 @@ else
 fi
 
 echo "Reading the pcap file..."
-tcpdump -r $capture -n -tt 'ip' |
+tcpdump -r "$capture" -n -tt 'ip' |
 cut -d" " -f1,3,5| sed -e 's/\([0-9]*\.[0-9]*\.[0-9]*\.[0-9]*\)\.[0-9]*/\1/g' |
 sed -e 's/://g' > ./data/ip.data
 

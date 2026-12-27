@@ -44,7 +44,8 @@ def rotate_text(image, position, txt, anglerot, color):
     Rotates a text.
     """
     font = ImageFont.load_default()
-    imtmp = Image.new("RGBA", font.getsize(txt))
+    _, _, right, bottom = font.getbbox(txt)
+    imtmp = Image.new("RGBA", (math.ceil(right), math.ceil(bottom)))
     drawtmp = ImageDraw.Draw(imtmp)
     drawtmp.text((0, 0), txt, font=font, fill=color)
     imtmp2 = imtmp.rotate(anglerot * -1, expand=1)
@@ -351,8 +352,6 @@ def object_to_image(obj_file, image_file):  # noqa: C901
 
         cur_color = next(color_gen)
         # print ip, num_out+num_in, last_angle, last_angle+angle, cur_color
-
-        # xcp, ycp = xc + 20 * math.cos(math.radians(last_angle+angle/2)), yc + 20 * math.sin(math.radians(last_angle+angle/2))
 
         (xs, ys, xe, ye) = circular_arc(
             xc, yc, ip_radius, last_angle, last_angle + angle, draw, cur_color[0]

@@ -8,9 +8,7 @@ Data extracted from the capture are :
  - destination address ;
  - source address.
 
-This script uses Pylibpcap which is faster than pcapy.
-
-http://sourceforge.net/projects/pylibpcap/
+This script uses Pypacker.
 """
 
 __author__ = "Jerome Hussenet, Cedric Bonhomme"
@@ -21,33 +19,11 @@ __copyright__ = (
 )
 __license__ = "GNU General Public License v3 or later (GPLv3+)"
 
-import pcap
-import struct
-
 import sqlite3
 
-
-def decode_ip_packet(s):
-    """Decode IP packets"""
-    d = {}
-    # d['version'] = (ord(s[0]) & 0xf0) >> 4
-    # d['header_len'] = ord(s[0]) & 0x0f
-    # d['tos'] = ord(s[1])
-    # d['total_len'] = socket.ntohs(struct.unpack('H',s[2:4])[0])
-    # d['id'] = socket.ntohs(struct.unpack('H',s[4:6])[0])
-    # d['flags'] = (ord(s[6]) & 0xe0) >> 5
-    # d['fragment_offset'] = socket.ntohs(struct.unpack('H',s[6:8])[0] & 0x1f)
-    # d['ttl'] = ord(s[8])
-    # d['protocol'] = ord(s[9])
-    # d['checksum'] = socket.ntohs(struct.unpack('H',s[10:12])[0])
-    d["source_address"] = pcap.ntoa(struct.unpack("i", s[12:16])[0])
-    d["destination_address"] = pcap.ntoa(struct.unpack("i", s[16:20])[0])
-    # if d['header_len'] > 5:
-    # d['options'] = s[20:4*(d['header_len']-5)]
-    # else:
-    # d['options'] = None
-    # d['data'] = s[4*d['header_len']:]
-    return d
+from pypacker import ppcap
+from pypacker.layer12 import ethernet
+from pypacker.layer3 import ip
 
 
 def pcap_to_sqlite(pcap_file, sqlite_file):
@@ -56,8 +32,7 @@ def pcap_to_sqlite(pcap_file, sqlite_file):
     Read the pcap file given in parameter, extracts source and destination IP
     and create the SQLite base.
     """
-    reader = pcap.pcapObject()
-    reader.open_offline(pcap_file)
+    reader = ppcap.Reader(filename=pcap_file)
 
     conn = sqlite3.connect(sqlite_file)
     c = conn.cursor()
@@ -71,21 +46,16 @@ def pcap_to_sqlite(pcap_file, sqlite_file):
 
     if options.verbose:
         print("Reading pcap and inserting values in the table...")
-    while True:
-        try:
-            (_, payload, tts) = next(reader)
-        except Exception:
-            break
-        if payload[12:14] == "\x08\x00":
-            decoded_ip_packet = decode_ip_packet(payload[14:])
-            c.execute(
-                "insert into ip_link values (?,?,?)",
-                (
-                    str(tts),
-                    decoded_ip_packet["source_address"],
-                    decoded_ip_packet["destination_address"],
-                ),
-            )
+    for ts, buf in reader:
+        packet = ethernet.Ethernet(buf)
+        ip_packet = packet[ip.IP]
+        if ip_packet is None:
+            continue
+        # Pypacker provides timestamps in nanoseconds
+        c.execute(
+            "insert into ip_link values (?,?,?)",
+            (ts / 1e9, ip_packet.src_s, ip_packet.dst_s),
+        )
 
     conn.commit()
     c.close()

@@ -63,13 +63,8 @@ def object_to_xml(obj_file, xml_file):
     # Elegant display of the XML object
     # print doc.toprettyxml()
 
-    try:
-        file = open(xml_file, "w")
-        file.write("%s" % doc.toxml().encode("utf-8"))
-    except OSError as e:
-        print("Writting error :", e)
-    finally:
-        file.close()
+    with open(xml_file, "w", encoding="utf-8") as xml_obj:
+        doc.writexml(xml_obj, encoding="utf-8")
 
 
 if __name__ == "__main__":

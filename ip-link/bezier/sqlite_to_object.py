@@ -27,25 +27,19 @@ def sqlite_to_object(sqlite_file, obj_file, request_type, parameters):
         print("DB connect")
     conn = sqlite3.connect(sqlite_file, isolation_level=None)
 
-    requests = {
-        "all": "SELECT ip_src, ip_dst, port_src, port_dst FROM ip_link",
-        "number": "SELECT ip_src, ip_dst, port_src, port_dst FROM ip_link LIMIT number",
-        "ip": "SELECT ip_src, ip_dst, port_src, port_dst FROM ip_link\
-                    WHERE (ip_src = ip1 AND ip_dst = ip2) OR (ip_src = ip2 AND ip_dst = ip1)",
-    }
-
-    req = requests[request_type]
+    query = "SELECT ip_src, ip_dst, port_src, port_dst FROM ip_link"
+    values = ()
     if request_type == "ip":
-        (ip1, ip2) = parameters.split(":")
-        req = req.replace("ip1", '"' + ip1 + '"')
-        req = req.replace("ip2", '"' + ip2 + '"')
-    if request_type == "number":
-        n = parameters
-        req = req.replace("number", n)
+        ip1, ip2 = parameters.split(":")
+        query += " WHERE (ip_src = ? AND ip_dst = ?) OR (ip_src = ? AND ip_dst = ?)"
+        values = (ip1, ip2, ip2, ip1)
+    elif request_type == "number":
+        query += " LIMIT ?"
+        values = (int(parameters),)
 
     if options.verbose:
-        print("Query sent to the base :\n\t" + req)
-    liste = conn.execute(req).fetchall()
+        print("Query sent to the base :\n\t" + query, *values)
+    liste = conn.execute(query, values).fetchall()
 
     dic = {}
 
@@ -97,7 +91,12 @@ if __name__ == "__main__":
         help="be vewwy quiet (I'm hunting wabbits)",
     )
     parser.add_option(
-        "-r", "--request", dest="request_type", help="type of the request"
+        "-r",
+        "--request",
+        dest="request_type",
+        type="choice",
+        choices=("all", "ip", "number"),
+        help="type of the request",
     )
     parser.add_option(
         "-p", "--parameter", dest="parameter", help="The parameter of the request"

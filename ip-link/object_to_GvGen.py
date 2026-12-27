@@ -26,7 +26,7 @@ def object_to_GvGen(obj_file):
     Generate a DOT file with GvGen.
     http://www.picviz.com/sections/opensource/gvgen.html
     """
-    dic_obj = open(obj_file)
+    dic_obj = open(obj_file, "rb")
     if options.verbose:
         pass  # print "Loading dictionary..."
     dic_ip = pickle.load(dic_obj)

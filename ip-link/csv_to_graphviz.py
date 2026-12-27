@@ -22,7 +22,7 @@ def csv_to_graphviz(csv_file, gv_file):
     """Generate a DOT file for GraphViZ from a CSV file."""
     if options.verbose:
         print("Loading CSV file...")
-    cr = csv.reader(open(csv_file, "rb"), "excel_french")
+    cr = csv.reader(open(csv_file, newline=""), "excel_french")
 
     liste_ip, liste = [], []
     for ip in cr:

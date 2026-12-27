@@ -5,7 +5,7 @@
 """
 import pickle
 
-dic_obj = open("./dic.pyobj")
+dic_obj = open("./data/dic.pyobj", "rb")
 dic_ip = pickle.load(dic_obj)
 
 print(len(dic_ip))

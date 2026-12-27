@@ -6,6 +6,9 @@ the IP contacted by a source IP.
 """
 import csv
 
+from charts import pie_chart
+from charts import top_destinations
+
 
 class excel_french(csv.Dialect):
     delimiter = ";"
@@ -19,52 +22,36 @@ class excel_french(csv.Dialect):
 csv.register_dialect("excel_french", excel_french)
 
 
-def csv_to_piechart(csv_file, ip_src):
-    """Display the pie chart.
+def csv_to_piechart(csv_file, ip_src, image_file=None):
+    """Display a pie chart.
 
-    The generated histogram corresponds to the 10 most IP visited by 'ip_src'.
+    The chart corresponds to the 10 IP most contacted by 'ip_src'.
     """
-    # list of IP contacted by ip_src.
-    cr = csv.reader(open(csv_file, "rb"), "excel_french")
-    # contains the tuples (ip_dest, weight)
-    liste = []
-    for row in cr:
-        if row[0] == ip_src:
-            liste.append((row[1], row[2]))
+    with open(csv_file, newline="") as csv_obj:
+        liste = [
+            (row[1], row[2])
+            for row in csv.reader(csv_obj, "excel_french")
+            if row[0] == ip_src
+        ]
 
-    if liste:
-        liste = sorted(liste, key=lambda x: (x[1], x[0]), reverse=True)[:10]
+    if not liste:
+        print("No result for", ip_src)
+        return
 
-        pylab.figure(1, figsize=(6, 6))
-        # ax = pylab.axes([0.1, 0.1, 0.8, 0.8])
-
-        labels = tuple([elem[0] for elem in liste])
-        fracs = [int(elem[1]) for elem in liste]
-
-        # explode=(0, 0.06, 0, 0, 0) # parts relief
-        explode = (0,) * len(fracs)  # no relief
-        pylab.pie(fracs, explode=explode, labels=labels, autopct="%1.0f%%", shadow=True)
-        pylab.title("IPs contacted by " + ip_src)
-
-        pylab.show()
-    else:
-        print("No result for ", ip_src)
+    labels, weights = zip(*top_destinations(liste))
+    pie_chart("IPs contacted by " + ip_src, labels, weights, image_file)
 
 
 if __name__ == "__main__":
     # Point of entry in execution mode.
-    try:
-        import pylab
-    except ImportError:
-        print("Error : pylab module missing.")
-        print("http://matplotlib.sourceforge.net/")
-        exit(1)
-
     from optparse import OptionParser
 
     parser = OptionParser()
     parser.add_option("-i", "--input", dest="csv_file", help="CSV file")
     parser.add_option("-s", "--source-ip", dest="ip_src", help="Source IP")
+    parser.add_option(
+        "-o", "--output", dest="image_file", help="Save to a file instead of displaying"
+    )
     parser.add_option(
         "-q",
         "--quiet",
@@ -76,4 +63,4 @@ if __name__ == "__main__":
 
     (options, args) = parser.parse_args()
 
-    csv_to_piechart(options.csv_file, options.ip_src)
+    csv_to_piechart(options.csv_file, options.ip_src, options.image_file)

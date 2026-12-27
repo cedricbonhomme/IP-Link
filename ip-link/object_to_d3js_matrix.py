@@ -27,28 +27,23 @@ def object_to_d3js(obj_file, matrix_file):
     if options.verbose:
         print("D3JS matrix generation...")
 
-    is_node_added = {}
-    ip_number = -1
+    d3js_json = {"nodes": [], "links": []}
+    # position of each IP in the list of nodes
+    index = {}
 
-    d3js_json = {}
-    d3js_json["nodes"] = []
-    d3js_json["links"] = []
+    def node_index(ip, group):
+        if ip not in index:
+            index[ip] = len(index)
+            d3js_json["nodes"].append({"name": ip, "group": group})
+        return index[ip]
+
     for ip_src in dic_ip:
-        if ip_src not in is_node_added:
-            d3js_json["nodes"].append({"name": ip_src, "group": 1})
-            is_node_added[ip_src] = True
-            ip_number += 1
-            source_ip_number = ip_number
+        source = node_index(ip_src, 1)
         for ip_dst in dic_ip[ip_src]:
-            if ip_dst not in is_node_added:
-                d3js_json["nodes"].append({"name": ip_dst, "group": 2})
-                is_node_added[ip_dst] = True
-                ip_number += 1
-
             d3js_json["links"].append(
                 {
-                    "source": source_ip_number,
-                    "target": ip_number,
+                    "source": source,
+                    "target": node_index(ip_dst, 2),
                     "value": dic_ip[ip_src][ip_dst],
                 }
             )
