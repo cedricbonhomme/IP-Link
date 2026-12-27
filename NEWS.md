@@ -1,6 +1,19 @@
 ## Release History
 
 
+### Unreleased
+
+- a single `ip-link` command replaces all the scripts, see the
+  [migration guide](https://ip-link.readthedocs.io/en/latest/migration.html);
+- new interactive view (`ip-link view`), which replaces MooWheel, the D3.js page and the
+  3D graph;
+- the same filters for all the commands: date, address or network, port, protocol;
+- support of IPv6, pcapng and the captures made with `tcpdump -i any`;
+- the image of the exchanges between ports uses curves going through the center;
+- GvGen and ploticus are no longer needed;
+- Python 3.11 or later is required.
+
+
 ### 0.4.1 (2022-01-27)
 
 - various bugfixes.

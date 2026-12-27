@@ -14,50 +14,47 @@ relationships between different IP addresses from network traffic capture,
 thus quickly determining for a given address the IP address with which it
 communicates the most.
 
+.. image:: _static/images/view.png
+   :align: center
+   :width: 90%
+
 
 Installation
 ============
 
+Python 3.11 or later is required.
+
 .. code-block:: bash
 
-    $ sudo apt install libpcap0.8
-    $ git clone https://github.com/cedricbonhomme/ip-link
-    $ cd ip-link
+    $ pipx install git+https://github.com/cedricbonhomme/IP-Link
+
+Or, from a clone of the repository:
+
+.. code-block:: bash
+
+    $ git clone https://github.com/cedricbonhomme/IP-Link
+    $ cd IP-Link
     $ poetry install
-    $ poetry shell
+    $ poetry run ip-link --help
 
 
-How it works
-============
+Quick start
+===========
 
-This section exposes the principles of IP-Link.
+.. code-block:: bash
+
+    $ sudo tcpdump -p -i any -w capture.pcap
+    $ ip-link view capture.pcap
+
 
 .. toctree::
     :maxdepth: 2
-
-    how-it-works
-
-
-Tutorial
-========
-
-This section explains how to generate the different visualizations.
-
-.. toctree::
-    :maxdepth: 2
+    :caption: Contents
 
     tutorial
-
-
-Documentation
-=============
-
-This section explains how to use the different components.
-
-.. toctree::
-    :maxdepth: 2
-
-    documentation
+    commands
+    how-it-works
+    migration
 
 
 Donation

@@ -1,123 +1,72 @@
 How it works
 ============
 
-This page explain the process of the data extraction of the captured traffic.
+Each command reads the packets of the input, applies the filters, then generates its
+output. There is no intermediate file.
 
-Extraction of the data
-======================
+Captures
+--------
 
-Ways of data extraction
------------------------
+Only IP packets are used, IPv4 and IPv6. The capture can come from an Ethernet or Wi-Fi
+interface, from ``tcpdump -i any``, or contain raw IP packets. The ports are known for TCP
+and UDP only, and are missing from the fragments of a packet, except the first one.
 
-.. image:: _static/images/Diagramme1.png
-    :align: center
-
-We can see that pcap_to_sqlite.py, pcap_to_sqlite1.py and pcap_to_sqlite.sh are three alternatives
-to generate the SQLite base. So, it is not necessary to use Python (although recommended) to
-generate the base. Once the base created, a Python script or anything other programming language
-can easily examine it.
-
-Storing the results of extraction
----------------------------------
+The packets are decoded by `Pypacker <https://gitlab.com/mike01/pypacker>`_.
 
 SQLite base
-~~~~~~~~~~~
+-----------
 
-It is possible to store the extraction results (in this case timestamp, source and destination IP) in a database.
+Reading a large capture takes time. If you want to generate several visualizations,
+import it first, then use the base instead of the capture:
 
-Python serialized object
-~~~~~~~~~~~~~~~~~~~~~~~~
+.. code-block:: bash
 
-Structure of the Python serialized object
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    $ ip-link import capture.pcap -o capture.db
+    $ ip-link view capture.db
+    $ ip-link histogram capture.db --src 192.168.1.2
+
+The filters can also be used during the import, to only keep a part of the traffic.
+
+The base has a single table, which you can query with any tool:
+
+.. code-block:: sql
+
+    CREATE TABLE packets (
+        timestamp REAL,     -- seconds since 1970
+        src TEXT,
+        dst TEXT,
+        protocol INTEGER,   -- 6 for TCP, 17 for UDP, etc.
+        sport INTEGER,      -- NULL without port
+        dport INTEGER,
+        length INTEGER      -- bytes
+    );
+
+For example, the addresses which have contacted the most different addresses:
+
+.. code-block:: bash
+
+    $ sqlite3 capture.db "SELECT src, COUNT(DISTINCT dst) AS contacts
+                          FROM packets GROUP BY src ORDER BY contacts DESC LIMIT 10"
+
+Using IP-Link from Python
+-------------------------
 
 .. code-block:: python
 
-    dic_ip = {
-        "212.110.251.3": {
-            "212.110.251.5": 20,
-            "212.110.251.12": 16,
-            "212.112.245.2": 451,
-        },
+    from pathlib import Path
+
+    from ip_link.capture import read_capture
+    from ip_link.packets import count_links
+
+    links = count_links(read_capture(Path("capture.pcap")))
+    print(links["192.168.1.2"].most_common(10))
+
+``links`` contains the number of packets sent by each source to each destination:
+
+.. code-block:: python
+
+    {
+        "212.110.251.3": {"212.110.251.5": 20, "212.110.251.12": 16},
         "212.112.245.2": {"212.110.251.3": 48, "80.114.227.3": 2},
         # ...
     }
-
-Some tests
-^^^^^^^^^^
-
-.. code-block:: pycon
-
-    >>> import pickle
-    >>> dic_obj = open("./dic.pyobj", "rb")
-    >>> dic_ip = pickle.load(dic_obj)
-    >>> a = 0
-    >>> for i in dic_ip["212.110.251.3"]:
-    ...     a += dic_ip["212.110.251.3"][i]
-    ...
-    >>> print(a)
-    2815911
-    >>> len(dic_ip["212.110.251.3"])
-    893436
-
-
-We see here that 212.110.251.3 has contacted 738,585 different IP, for a total of 2,815,911 contacts.
-
-.. code-block:: pycon
-
-    >>> (len(dic_ip["212.110.251.3"]) / (len(dic_ip) * 1.0))
-    18.037144671290417
-
-
-This already represents a significant part of sources ip.
-
-.. code-block:: pycon
-
-    >>> liste = list(dic_ip["212.110.251.3"].items())  # list of IP contacted by 212.110.251.3
-    >>> liste.sort(key=operator.itemgetter(1), reverse=True)
-    >>> liste[0]
-    ('69.16.172.40', 204909) # most contacted by 212.110.251.3
-    >>> liste[1]
-    ('149.20.20.133', 114881)
-    >>> liste[-1]
-    ('83.9.4.233', 1) # less contacted by 212.110.251.3
-
-    >>> liste[-43527]
-    ('83.9.122.249', 1)
-    >>> liste[-43528]
-    ('206.1.38.179', 2)
-
-
-212.110.251.3 has contacted 43,527 different IP one time.
-
-What can we do with this object ?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-So we have seen that this is very simple to deal with this object to obtain what we want. This object represent the part of the base that you want to exploit.
-It can be created with sqlite_to_object.py. Remember that the SQLite base contains all the informations of the Pcap. So, if you want, you can filter these informations before visualizing.
-For example :
-
-.. code-block:: bash
-
-    cedric@debian:~/IP-Link/source$ python sqlite_to_object.py -i data/ip.sql -r time -p 2009-1-15-22-00-00:2009-1-16-02-00-00
-    DB connect
-    Request sent to the base :
-        SELECT ip_src, ip_dst FROM ip_link WHERE tts >= 1232053200.0 AND tts <=  1232067600.0
-    Creating object...
-    Reading the result of the query...
-    Serialization...
-
-Here, you will extract all the traffic between 2009/01/15 22h00m00s and 2009/01/16 02h00m00s. Now, for example you can generate the Circos matrix and a MooWheel graph :
-
-.. code-block:: bash
-
-    cedric@debian:~/IP-Link/source$ python object_to_circos.py -i jub-dic.pyobj -o ip.circos
-    Loading objet...
-    Searching IP that are source and destination...
-    Circos matrix generation...
-    Saving the matrix...
-
-    cedric@debian:~/IP-Link/source$ python object_to_moowheel.py
-    Loading dictionary...
-    Creating MooWheel file...
-    Writting file.
