@@ -28,7 +28,7 @@ Python 3.11 or later is required.
 
 .. code-block:: bash
 
-    $ pipx install git+https://github.com/cedricbonhomme/IP-Link
+    $ pipx install ip-link
 
 Or, from a clone of the repository:
 

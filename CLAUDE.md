@@ -15,7 +15,7 @@ poetry run pre-commit run --all-files               # pyupgrade, isort, black, f
 make -C docs html                                   # needs docs/requirements.txt
 ```
 
-`.github/workflows/tests.yml` runs the tests on every supported Python version.
+`.github/workflows/tests.yml` runs the tests on every supported Python version. Publishing a GitHub release runs `release.yml`, which uploads the package to PyPI; the tag must be `v` followed by the version of `pyproject.toml`.
 
 ## Architecture
 
@@ -41,4 +41,5 @@ The tests only cover the data given to the page. After changing the template, op
 
 - Tests build synthetic captures (`tests/conftest.py`) and check the content of the outputs, not only the exit code.
 - `numpy` is declared twice in `pyproject.toml`, since its recent releases do not support Python 3.11.
+- `README.md` is also the page of the project on PyPI: use absolute URLs for its images.
 - When a command or an option changes, update `docs/commands.rst`. `docs/migration.rst` maps the scripts of the versions up to 0.4.1 to the commands.

@@ -1,12 +1,12 @@
 # IP-Link
 
-![IP-Link: see who talks to whom in a network capture](docs/_static/images/banner.svg)
+![IP-Link: see who talks to whom in a network capture](https://raw.githubusercontent.com/cedricbonhomme/IP-Link/master/docs/_static/images/banner.svg)
 
 [IP-Link](https://github.com/cedricbonhomme/IP-Link) visualizes the relationships
 between the IP addresses of a network capture. It quickly shows, for a given address,
 who it communicates with the most.
 
-![Interactive view](docs/_static/images/view.png)
+![Interactive view](https://raw.githubusercontent.com/cedricbonhomme/IP-Link/master/docs/_static/images/view.png)
 
 
 ## Installation
@@ -14,7 +14,7 @@ who it communicates with the most.
 Python >= 3.11 is required.
 
 ```bash
-$ pipx install git+https://github.com/cedricbonhomme/IP-Link
+$ pipx install ip-link
 ```
 
 Or, from a clone of the repository:
