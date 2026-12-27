@@ -8,8 +8,8 @@ IP-Link visualizes relationships between IP addresses found in network traffic c
 
 ```bash
 sudo apt install libpcap0.8
-poetry install                  # Python >= 3.9
-poetry run pre-commit run --all-files   # pyupgrade, reorder-python-imports, black, flake8, pip-audit
+poetry install                  # Python >= 3.11
+poetry run pre-commit run --all-files   # pyupgrade, isort, black, flake8, pip-audit
 poetry run flake8 --max-line-length=125 ip-link/pcap_to_object.py   # lint one file
 make -C docs html               # needs docs/requirements.txt (sphinx, sphinx_rtd_theme)
 ```
@@ -21,7 +21,7 @@ poetry run pytest                                       # all tests
 poetry run pytest tests/test_scripts.py -k d3js         # a single test
 ```
 
-The tests build a synthetic pcap, run the scripts as subprocesses and check the content of the generated files. There is no CI workflow. To run the pipeline by hand:
+The tests build a synthetic pcap, run the scripts as subprocesses and check the content of the generated files. `.github/workflows/tests.yml` runs them on every supported Python version. To run the pipeline by hand:
 
 ```bash
 mkdir -p captures data          # both are gitignored; scripts do not create them
@@ -56,4 +56,4 @@ Most scripts share one shape: a function named after the script, then an `optpar
 - The pcap importers keep IPv4 over Ethernet only. `bezier/` also drops anything that is not TCP or UDP.
 - `pcap_to_sqlite.py` fails if the output base already contains the `ip_link` table.
 - `gvgen` does not declare its dependency on `six`, which is why `six` is listed in `pyproject.toml`.
-- The locked numpy, matplotlib and Pillow have no wheels for Python >= 3.13, so `poetry install` tries to compile them there. Use Python 3.9 to 3.12.
+- `numpy` is declared twice in `pyproject.toml`: recent releases no longer support Python 3.11.

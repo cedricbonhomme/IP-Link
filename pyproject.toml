@@ -1,20 +1,14 @@
-[tool.poetry]
+[project]
 name = "ip-link"
 version = "0.4.1"
 description = "Visualizing the relationships between different IP from network traffic capture."
 authors = [
-    "Cédric Bonhomme <cedric@cedricbonhomme.org>"
+    { name = "Cédric Bonhomme", email = "cedric@cedricbonhomme.org" }
 ]
 license = "GPL-3.0-or-later"
-
 readme = "README.md"
-
-homepage = "https://github.com/cedricbonhomme/IP-Link"
-repository = "https://github.com/cedricbonhomme/IP-Link"
-documentation = "https://ip-link.readthedocs.io"
-
+requires-python = ">=3.11,<4.0"
 keywords = ["network-traffic-capture", "pcap", "visualisation", "network"]
-
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
@@ -22,48 +16,56 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "Topic :: Security",
     "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)"
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+]
+dependencies = [
+    "networkx (>=3.4,<4.0)",
+    "pypacker (>=5.4,<6.0)",
+    "pillow (>=13.0,<14.0)",
+    "matplotlib (>=3.11,<4.0)",
+    # numpy >= 2.4 has no wheels for Python 3.11
+    "numpy (>=2.3,<2.4) ; python_version < '3.12'",
+    "numpy (>=2.5,<3.0) ; python_version >= '3.12'",
+    "gvgen (>=1.0,<2.0)",
+    # needed by gvgen, which does not declare it
+    "six (>=1.17,<2.0)",
 ]
 
+[project.urls]
+Homepage = "https://github.com/cedricbonhomme/IP-Link"
+Repository = "https://github.com/cedricbonhomme/IP-Link"
+Documentation = "https://ip-link.readthedocs.io"
+
+[tool.poetry]
 packages = [
     { include = "ip-link" }
 ]
-
 include = [
-    "README.md",
     "NEWS.md",
     "COPYING",
     "AUTHORS",
-    "COPYING",
-    "bin/*",
-    "docs/*"
+    { path = "docs", format = "sdist" },
 ]
 
-[tool.poetry.dependencies]
-python = ">=3.9,<4.0"
-networkx = "^3.2.1"
-pypacker = "^5.4"
-Pillow = "^10.2.0"
-numpy = "^1.26.3"
-matplotlib = "^3.8.2"
-gvgen = "^1.0"
-six = "^1.17.0"
-
 [tool.poetry.group.dev.dependencies]
-flake8 = "^7.0.0"
-pre-commit = "^3.6.0"
-pytest = "^8.4"
+flake8 = "^7.5"
+pre-commit = "^4.7"
+pytest = "^9.2"
 
 [build-system]
-requires = ["poetry-core"]
+requires = ["poetry-core>=2.0"]
 build-backend = "poetry.core.masonry.api"
 
+[tool.isort]
+profile = "black"
+force_single_line = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 check_untyped_defs = true
 ignore_errors = false
 ignore_missing_imports = true

@@ -2,6 +2,7 @@
 
 The content of the generated files is checked, not only the exit codes.
 """
+
 import json
 import os
 import pickle
@@ -189,7 +190,7 @@ def test_object_to_moowheel(work, tmp_path):
 
 
 def red_pixels(path):
-    pixels = Image.open(path).convert("RGB").getdata()
+    pixels = Image.open(path).convert("RGB").get_flattened_data()
     return sum(1 for pixel in pixels if pixel == (255, 0, 0))
 
 
@@ -203,7 +204,7 @@ def test_histogram_has_bars(work, tmp_path, script):
 def test_csv_to_piechart(work, tmp_path):
     out = tmp_path / "pie.png"
     run("csv_to_piechart.py", "-s", A, "-o", out, cwd=work)
-    assert len(set(Image.open(out).convert("RGB").getdata())) > 2
+    assert len(set(Image.open(out).convert("RGB").get_flattened_data())) > 2
 
 
 def test_unknown_source_ip(work):

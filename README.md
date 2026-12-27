@@ -8,7 +8,7 @@ is to visualize the relationships between different IP from network traffic capt
 
 ## Installation
 
-Python >= 3.9.
+Python >= 3.11.
 
 ```bash
 $ sudo apt install libpcap0.8
