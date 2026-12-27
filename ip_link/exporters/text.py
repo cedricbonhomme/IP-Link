@@ -108,11 +108,14 @@ def write_circos(links: Links, output: TextIO) -> dict[str, int]:
 
 def write_picviz(packets: list[Packet], output: TextIO) -> None:
     """Write a parallel coordinates graph for Picviz."""
+    addresses_type = "ipv4"
+    if any(":" in packet.src for packet in packets):
+        addresses_type = "string"  # Picviz does not support IPv6
     output.write(
         'header {\n\ttitle = "IP-Link - Picviz";\n}\n'
         'axes {\n\ttimeline t [label="Time"];\n'
-        '\tipv4 i [label="Source IP"];\n'
-        '\tipv4 j [label="Destination IP"];\n}\n'
+        f'\t{addresses_type} i [label="Source IP"];\n'
+        f'\t{addresses_type} j [label="Destination IP"];\n}}\n'
         "data {\n"
     )
     for packet in packets:

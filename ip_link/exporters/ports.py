@@ -18,8 +18,6 @@ from PIL import ImageFont
 
 from ip_link.packets import Packet
 
-SIZE = 1100
-CENTER = SIZE / 2
 IP_RADIUS = 470
 PORT_RADIUS = 420
 LINK_RADIUS = 390
@@ -49,18 +47,6 @@ class Port:
     links_out: dict[Endpoint, tuple[float, float]] = field(default_factory=dict)
 
 
-def _point(radius: float, angle: float) -> Point:
-    radians = math.radians(angle)
-    return CENTER + radius * math.cos(radians), CENTER + radius * math.sin(radians)
-
-
-def _control_point(first: float, second: float) -> Point:
-    """Pull a curve towards the center: the farther its ends, the closer it gets."""
-    x1, y1 = _point(LINK_RADIUS / 2, first)
-    x2, y2 = _point(LINK_RADIUS / 2, second)
-    return (x1 + x2) / 2, (y1 + y2) / 2
-
-
 def _bezier(start: Point, control: Point, end: Point) -> list[Point]:
     """Points of a quadratic Bézier curve."""
     points = []
@@ -79,10 +65,26 @@ def _bezier(start: Point, control: Point, end: Point) -> list[Point]:
 class Circle:
     """Drawing primitives, using angles in degrees."""
 
-    def __init__(self) -> None:
-        self.image = Image.new("RGBA", (SIZE, SIZE))
-        self.draw = ImageDraw.Draw(self.image)
+    def __init__(self, addresses: Iterable[str]) -> None:
         self.font = ImageFont.load_default()
+        # the addresses are written around the circle
+        margin = max(math.ceil(self.font.getlength(name)) for name in addresses)
+        self.center = IP_RADIUS + max(80, margin + 10)
+        self.image = Image.new("RGBA", (2 * self.center, 2 * self.center))
+        self.draw = ImageDraw.Draw(self.image)
+
+    def point(self, radius: float, angle: float) -> Point:
+        radians = math.radians(angle)
+        return (
+            self.center + radius * math.cos(radians),
+            self.center + radius * math.sin(radians),
+        )
+
+    def control_point(self, first: float, second: float) -> Point:
+        """Pull a curve towards the center: the farther its ends, the closer it gets."""
+        x1, y1 = self.point(LINK_RADIUS / 2, first)
+        x2, y2 = self.point(LINK_RADIUS / 2, second)
+        return (x1 + x2) / 2, (y1 + y2) / 2
 
     def arc(self, radius: int, start: float, end: float, color: str) -> None:
         """Draw an arc point by point, since Pillow rounds the angles."""
@@ -100,7 +102,7 @@ class Circle:
                 (270 + angle, y, -x),
             ):
                 if start <= position <= end:
-                    self.draw.point((CENTER + dx, CENTER + dy), fill=color)
+                    self.draw.point((self.center + dx, self.center + dy), fill=color)
             if m > 0:
                 y -= 1
                 m -= 8 * y
@@ -108,7 +110,7 @@ class Circle:
             m += 8 * x + 4
 
     def separator(self, radius: int, angle: float) -> None:
-        points = (*_point(radius, angle), *_point(LINK_RADIUS, angle))
+        points = (*self.point(radius, angle), *self.point(LINK_RADIUS, angle))
         self.draw.line(points, fill="black")
 
     def text(
@@ -120,7 +122,7 @@ class Circle:
         ImageDraw.Draw(label).text((0, 0), text, font=self.font, fill=color)
         rotation = round(rotation)
         label = label.rotate(-rotation, expand=True)
-        x, y = map(int, _point(radius, angle))
+        x, y = map(int, self.point(radius, angle))
         if 90 <= rotation < 270:
             x -= label.width
         if 180 <= rotation < 360:
@@ -166,7 +168,7 @@ def write_ports_image(packets: Iterable[Packet], path: Path) -> None:
         sent[packet.src][packet.sport] += 1
         received[packet.dst][packet.dport] += 1
 
-    circle = Circle()
+    circle = Circle(received)
     # each packet is counted twice: when sent and when received
     scale = 360 / (2 * links.total())
     ports: dict[Endpoint, Port] = {}
@@ -203,12 +205,18 @@ def write_ports_image(packets: Iterable[Packet], path: Path) -> None:
     for source, target in links:
         start_out, end_out = ports[source].links_out[target]
         start_in, end_in = ports[target].links_in[source]
-        control = _control_point((start_out + end_out) / 2, (start_in + end_in) / 2)
+        control = circle.control_point(
+            (start_out + end_out) / 2, (start_in + end_in) / 2
+        )
         first = _bezier(
-            _point(LINK_RADIUS, start_in), control, _point(LINK_RADIUS, end_out)
+            circle.point(LINK_RADIUS, start_in),
+            control,
+            circle.point(LINK_RADIUS, end_out),
         )
         second = _bezier(
-            _point(LINK_RADIUS, start_out), control, _point(LINK_RADIUS, end_in)
+            circle.point(LINK_RADIUS, start_out),
+            control,
+            circle.point(LINK_RADIUS, end_in),
         )
         circle.draw.polygon(first + second, fill=ports[source].color)
         circle.draw.line(second + first, fill="black")
