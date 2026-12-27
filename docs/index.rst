@@ -6,8 +6,10 @@
 Welcome to IP-Link's documentation!
 ===================================
 
-.. image:: _static/images/logo.png
+.. image:: _static/images/logo.svg
    :align: right
+   :width: 128px
+   :alt: Logo of IP-Link
 
 The goal of `IP-Link <https://github.com/cedricbonhomme/IP-Link>`_ is to show the
 relationships between different IP addresses from network traffic capture,

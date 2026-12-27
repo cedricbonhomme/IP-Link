@@ -1,5 +1,7 @@
 # IP-Link
 
+![IP-Link: see who talks to whom in a network capture](docs/_static/images/banner.svg)
+
 [IP-Link](https://github.com/cedricbonhomme/IP-Link) visualizes the relationships
 between the IP addresses of a network capture. It quickly shows, for a given address,
 who it communicates with the most.
