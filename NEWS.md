@@ -1,7 +1,7 @@
 ## Release History
 
 
-### Unreleased
+### 1.0.0 (2026-12-27)
 
 - a single `ip-link` command replaces all the scripts, see the
   [migration guide](https://ip-link.readthedocs.io/en/latest/migration.html);

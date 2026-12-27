@@ -1,6 +1,6 @@
 [project]
 name = "ip-link"
-version = "0.4.1"
+version = "1.0.0"
 description = "Visualizing the relationships between different IP from network traffic capture."
 authors = [
     { name = "Cédric Bonhomme", email = "cedric@cedricbonhomme.org" }
