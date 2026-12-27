@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- the page contains the traffic: it must not be able to send anything -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>IP-Link</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --muted: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2;
+  --private: #257de0; --public: #f47230; --group: #00b894;
+  --low: #cce3fd; --high: #0e3d7e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --muted: #9c9c9c;
+    --grid: #303030; --axis: #474747;
+    --private: #338ced; --public: #e76624; --group: #00a888;
+    --low: #0e3d7e; --high: #cce3fd;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 1rem 1.5rem; background: var(--page); color: var(--ink);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; }
+h1 { font-size: 1.25rem; margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 1rem; margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px;
+  padding: .75rem 1rem; }
+.filters { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin: 1rem 0; }
+.filters label { display: grid; gap: .2rem; color: var(--muted); font-size: 12px; }
+input, select, button { font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--axis); border-radius: 6px; padding: .35rem .5rem; }
+input[type=range] { padding: 0; accent-color: var(--private); width: 100%; }
+button { cursor: pointer; }
+button[aria-selected=true] { background: var(--ink); color: var(--surface); }
+:focus-visible { outline: 2px solid var(--private); outline-offset: 1px; }
+.tiles { display: flex; flex-wrap: wrap; gap: .5rem 2.5rem; margin: .75rem 0; }
+.tiles strong { display: block; font-size: 1.4rem; font-weight: 600; }
+.range { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; font-size: 12px; }
+#timeline { display: block; width: 100%; height: 64px; cursor: crosshair; touch-action: none; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1rem; margin-top: 1rem;
+  align-items: start; }
+@media (max-width: 60rem) { main { grid-template-columns: minmax(0, 1fr); } }
+.bar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center;
+  justify-content: space-between; margin-bottom: .5rem; }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+  margin-right: .35rem; }
+.legend i.ramp { width: 80px; border-radius: 2px; margin: 0 .35rem;
+  background: linear-gradient(to right, var(--low), var(--high)); }
+#chart svg { display: block; width: 100%; height: min(75vh, 760px); }
+#chart .scroll { max-height: min(75vh, 760px); overflow: auto; }
+text { fill: var(--ink); font-size: 11px; }
+.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.label { pointer-events: none; }
+.node { cursor: pointer; }
+.node circle { stroke: var(--surface); stroke-width: 2px; }
+.node.selected circle { stroke: var(--ink); }
+.link { stroke: var(--muted); stroke-opacity: .25; stroke-linecap: round; }
+.ribbon { fill: var(--muted); fill-opacity: .3; }
+.dim { opacity: .12; }
+.link:hover, .link.on { stroke: var(--ink); stroke-opacity: .8; }
+.ribbon:hover, .ribbon.on { fill: var(--ink); fill-opacity: .55; }
+.cell:hover { stroke: var(--ink); stroke-width: 2px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .3rem .75rem .3rem 0; border-bottom: 1px solid var(--grid);
+  overflow-wrap: anywhere; }
+th { position: sticky; top: 0; background: var(--surface); font-weight: 600; }
+.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.name { background: none; border: 0; padding: 0; text-align: left; overflow-wrap: anywhere; }
+.name:hover { text-decoration: underline; }
+.meter { height: 6px; border-radius: 0 3px 3px 0; background: var(--private); min-width: 2px; }
+#details li { margin: .5rem 0; } #details ol { list-style: none; padding: 0; margin: 0; }
+#details .row { display: flex; justify-content: space-between; gap: .75rem; }
+#tooltip { position: fixed; pointer-events: none; z-index: 1; padding: .4rem .6rem; font-size: 12px;
+  max-width: 22rem; box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
+#tooltip strong { display: block; }
+.empty { padding: 4rem 1rem; text-align: center; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><span class="muted" id="period"></span></header>
+
+<form class="filters" id="filters">
+  <label>IP or prefix <input name="ip" placeholder="192.168." autocomplete="off" size="20"></label>
+  <label>Port <input name="port" type="number" min="0" max="65535" placeholder="443"></label>
+  <label>Protocol <select name="protocol"><option value="">all</option></select></label>
+  <label>Measure <select name="measure"><option>packets</option><option>bytes</option></select></label>
+  <label>IP shown <select name="top">
+    <option>20</option><option selected>40</option><option>80</option><option>150</option>
+  </select></label>
+  <label>Sort <select name="sort">
+    <option value="volume">by volume</option><option value="address">by address</option>
+  </select></label>
+  <button type="reset">Reset</button>
+</form>
+
+<section class="card" aria-label="Period">
+  <svg id="timeline" aria-hidden="true"></svg>
+  <div class="range">
+    <label><span class="muted">From</span> <span id="from-text"></span>
+      <input type="range" id="from" min="0" value="0"></label>
+    <label><span class="muted">To</span> <span id="to-text"></span>
+      <input type="range" id="to" min="1"></label>
+  </div>
+</section>
+
+<div class="tiles" id="tiles" aria-live="polite"></div>
+
+<main>
+  <section class="card">
+    <div class="bar">
+      <div role="tablist" id="tabs"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div id="chart"></div>
+    <div class="muted" id="note"></div>
+  </section>
+  <aside class="card" id="details"></aside>
+</main>
+<div id="tooltip" class="card" hidden></div>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent);
+// rows: [period, source, destination, protocol, port, packets, bytes]
+const [PERIOD, SRC, DST, PROTOCOL, PORT, PACKETS, BYTES] = [0, 1, 2, 3, 4, 5, 6];
+const KINDS = { private: "private", public: "public", group: "multicast or broadcast" };
+const VIEWS = { network: "Network", wheel: "Wheel", matrix: "Matrix", table: "Table" };
+const MAX_ROWS = 500;
+const $ = (id) => document.getElementById(id);
+const form = $("filters");
+const state = { view: "network", from: 0, to: DATA.periods, selected: null };
+const positions = new Map(); // kept between two renderings of the network
+
+// ---- helpers ----
+function html(tag, attributes = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  element.append(...children);
+  return element;
+}
+function svg(tag, attributes = {}, ...children) {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  element.append(...children);
+  return element;
+}
+const name = (ip) => DATA.ips[ip][0];
+const color = (ip) => `var(--${DATA.ips[ip][1]})`;
+const plain = new Intl.NumberFormat("en");
+const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+function bytes(value) {
+  const units = ["B", "kB", "MB", "GB", "TB"];
+  let i = 0;
+  while (value >= 1000 && i < units.length - 1) { value /= 1000; i++; }
+  return `${i && value < 100 ? value.toFixed(1) : Math.round(value)} ${units[i]}`;
+}
+const measure = () => form.elements.measure.value;
+const format = (value) => measure() === "bytes" ? bytes(value) : plain.format(value);
+const full = (value) => measure() === "bytes" ? bytes(value) : `${plain.format(value)} packets`;
+function time(period) {
+  const date = new Date((DATA.start + period * DATA.step) * 1000);
+  const options = { hour: "2-digit", minute: "2-digit", second: "2-digit" };
+  if (DATA.step < 1) options.fractionalSecondDigits = 3;
+  if (DATA.step * DATA.periods > 43200) Object.assign(options, { month: "short", day: "numeric" });
+  return date.toLocaleString("en-GB", options);
+}
+function tooltip(element, content) {
+  const show = (event) => {
+    const [value, ...lines] = content();
+    const box = $("tooltip");
+    box.replaceChildren(html("strong", {}, value), ...lines.map((line) => html("div", {}, line)));
+    box.hidden = false;
+    const area = element.getBoundingClientRect();
+    const x = event.clientX ?? area.right, y = event.clientY ?? area.bottom;
+    box.style.left = `${Math.max(0, Math.min(x + 12, innerWidth - box.offsetWidth - 8))}px`;
+    box.style.top = `${Math.max(0, Math.min(y + 12, innerHeight - box.offsetHeight - 8))}px`;
+  };
+  element.addEventListener("pointermove", show);
+  element.addEventListener("focus", show);
+  for (const type of ["pointerleave", "blur"])
+    element.addEventListener(type, () => { $("tooltip").hidden = true; });
+}
+function selectable(element, ip) {
+  element.setAttribute("tabindex", 0);
+  element.setAttribute("role", "button");
+  element.setAttribute("aria-label", name(ip));
+  element.addEventListener("click", (event) => { event.stopPropagation(); select(ip); });
+  element.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(ip); }
+  });
+  return element;
+}
+function select(ip) {
+  state.selected = state.selected === ip ? null : ip;
+  $("tooltip").hidden = true;
+  render();
+}
+const nameButton = (ip) => {
+  const button = html("button", { class: "name", type: "button" }, name(ip));
+  button.addEventListener("click", () => select(ip));
+  return button;
+};
+
+// ---- data ----
+function compute() {
+  const { ip, port, protocol, top, sort } = form.elements;
+  const prefix = ip.value.trim().toLowerCase();
+  const matching = DATA.ips.map(([address]) => address.startsWith(prefix));
+  const value = measure() === "bytes" ? BYTES : PACKETS;
+  const periods = new Array(DATA.periods).fill(0);
+  const links = new Map(), totals = new Map();
+  let packets = 0, size = 0;
+  for (const row of DATA.rows) {
+    if (prefix && !matching[row[SRC]] && !matching[row[DST]]) continue;
+    if (port.value !== "" && row[PORT] !== Number(port.value)) continue;
+    if (protocol.value !== "" && row[PROTOCOL] !== Number(protocol.value)) continue;
+    periods[row[PERIOD]] += row[value];
+    if (row[PERIOD] < state.from || row[PERIOD] >= state.to) continue;
+    packets += row[PACKETS];
+    size += row[BYTES];
+    const key = row[SRC] * DATA.ips.length + row[DST];
+    let link = links.get(key);
+    if (!link) links.set(key, link = { src: row[SRC], dst: row[DST], value: 0, packets: 0, bytes: 0 });
+    link.value += row[value];
+    link.packets += row[PACKETS];
+    link.bytes += row[BYTES];
+    totals.set(row[SRC], (totals.get(row[SRC]) ?? 0) + row[value]);
+    if (row[SRC] !== row[DST]) totals.set(row[DST], (totals.get(row[DST]) ?? 0) + row[value]);
+  }
+  const ranked = [...totals.keys()].sort((a, b) => totals.get(b) - totals.get(a) || a - b);
+  const shown = ranked.slice(0, Number(top.value));
+  if (totals.has(state.selected) && !shown.includes(state.selected)) shown[shown.length - 1] = state.selected;
+  // the addresses are already sorted in DATA.ips
+  if (sort.value === "address") shown.sort((a, b) => a - b);
+  const sorted = [...links.values()].sort((a, b) => b.value - a.value);
+  const visible = new Set(shown);
+  const pairs = new Map(); // both directions together
+  for (const link of sorted) {
+    if (!visible.has(link.src) || !visible.has(link.dst)) continue;
+    const [a, b] = link.src < link.dst ? [link.src, link.dst] : [link.dst, link.src];
+    const key = a * DATA.ips.length + b;
+    if (!pairs.has(key)) pairs.set(key, { a, b, value: 0, ab: 0, ba: 0 });
+    const pair = pairs.get(key);
+    pair.value += link.value;
+    pair[link.src === a ? "ab" : "ba"] += link.value;
+  }
+  return { periods, links: sorted, totals, ranked, shown, visible, pairs: [...pairs.values()], packets, size };
+}
+const pairTooltip = (pair) => () => pair.a === pair.b
+  ? [full(pair.value), `${name(pair.a)} to itself`]
+  : [full(pair.value), `${name(pair.a)} → ${name(pair.b)}: ${format(pair.ab)}`,
+     `${name(pair.b)} → ${name(pair.a)}: ${format(pair.ba)}`];
+const nodeTooltip = (result, ip) => () =>
+  [full(result.totals.get(ip)), name(ip), KINDS[DATA.ips[ip][1]]];
+// state of a link compared to the selected address
+function emphasis(result, a, b) {
+  if (!result.visible.has(state.selected)) return "";
+  return a === state.selected || b === state.selected ? " on" : " dim";
+}
+function neighbours(result) {
+  if (!result.visible.has(state.selected)) return null;
+  const found = new Set([state.selected]);
+  for (const { a, b } of result.pairs) {
+    if (a === state.selected) found.add(b);
+    if (b === state.selected) found.add(a);
+  }
+  return found;
+}
+
+// ---- views ----
+function layout(result) {
+  const nodes = result.shown.map((ip, i) => {
+    // golden angle: a regular and reproducible initial layout
+    const angle = i * 2.39996, radius = 30 * Math.sqrt(i + 0.5);
+    const [x, y] = positions.get(ip) ?? [radius * Math.cos(angle), radius * Math.sin(angle)];
+    return { ip, x, y, dx: 0, dy: 0 };
+  });
+  const index = new Map(nodes.map((node, i) => [node.ip, i]));
+  const springs = result.pairs.filter(({ a, b }) => a !== b)
+    .map(({ a, b }) => [nodes[index.get(a)], nodes[index.get(b)]]);
+  // an address with many contacts must not gather all of them in the center
+  const degrees = new Map(nodes.map((node) => [node, 0]));
+  for (const pair of springs) for (const node of pair) degrees.set(node, degrees.get(node) + 1);
+  const LENGTH = 90;
+  for (let step = 0, heat = 40; step < 300; step++, heat *= 0.985) {
+    for (const node of nodes) { node.dx = -node.x * 0.06; node.dy = -node.y * 0.08; }
+    for (let i = 0; i < nodes.length; i++) for (let j = 0; j < i; j++) {
+      const p = nodes[i], q = nodes[j];
+      const x = p.x - q.x || 0.1, y = p.y - q.y || 0.1, force = LENGTH * LENGTH / (x * x + y * y);
+      p.dx += x * force; p.dy += y * force; q.dx -= x * force; q.dy -= y * force;
+    }
+    for (const [p, q] of springs) {
+      const x = p.x - q.x, y = p.y - q.y, force = Math.hypot(x, y) / LENGTH * Math.min(1, 2 / Math.min(degrees.get(p), degrees.get(q)));
+      p.dx -= x * force; p.dy -= y * force; q.dx += x * force; q.dy += y * force;
+    }
+    for (const node of nodes) {
+      const length = Math.hypot(node.dx, node.dy) || 1, move = Math.min(length, heat);
+      node.x += node.dx / length * move; node.y += node.dy / length * move;
+    }
+  }
+  // use the available space: one unit is one pixel
+  const [width, height] = chartSize();
+  const range = (values) => [Math.min(...values), Math.max(...values)];
+  const [left, right] = range(nodes.map((node) => node.x)), [up, down] = range(nodes.map((node) => node.y));
+  const scale = Math.min((width - 170) / Math.max(right - left, 1), (height - 60) / Math.max(down - up, 1), 3);
+  for (const node of nodes)
+    positions.set(node.ip, [(node.x - (left + right) / 2) * scale - 50, (node.y - (up + down) / 2) * scale]);
+}
+const chartSize = () => [Math.max(320, $("chart").clientWidth), Math.min(innerHeight * 0.75, 760)];
+function drawNetwork(result) {
+  layout(result);
+  const max = Math.max(...result.shown.map((ip) => result.totals.get(ip)));
+  const maxLink = Math.max(1, ...result.pairs.map((pair) => pair.value));
+  const radius = (ip) => 4 + 12 * Math.sqrt(result.totals.get(ip) / max);
+  const near = neighbours(result);
+  const lines = new Map(), groups = new Map(), labels = new Map();
+  const chart = svg("svg", { role: "group", "aria-label": "Network of the IP" });
+  const place = (ip) => {
+    const [x, y] = positions.get(ip);
+    for (const elements of [groups, labels]) elements.get(ip)?.setAttribute("transform", `translate(${x} ${y})`);
+  };
+  const stretch = (line, { a, b }) => {
+    const [[x1, y1], [x2, y2]] = [positions.get(a), positions.get(b)];
+    for (const [key, value] of Object.entries({ x1, y1, x2, y2 })) line.setAttribute(key, value);
+  };
+  for (const pair of result.pairs) {
+    if (pair.a === pair.b) continue;
+    const line = svg("line", { class: "link" + emphasis(result, pair.a, pair.b),
+      "stroke-width": 1 + 5 * Math.sqrt(pair.value / maxLink) });
+    stretch(line, pair);
+    tooltip(line, pairTooltip(pair));
+    lines.set(line, pair);
+    chart.append(line);
+  }
+  for (const ip of result.shown) {
+    const group = svg("g", { class: "node" + (ip === state.selected ? " selected" : "") + (near && !near.has(ip) ? " dim" : "") },
+      svg("circle", { r: Math.max(12, radius(ip)), fill: "transparent", style: "stroke: none" }),
+      svg("circle", { r: radius(ip), fill: color(ip) }));
+    groups.set(ip, group);
+    place(ip);
+    tooltip(group, nodeTooltip(result, ip));
+    selectable(group, ip);
+    chart.append(group);
+  }
+  // label the most active addresses first, without overlap
+  const boxes = [];
+  const candidates = result.shown.filter((ip) => !near || near.has(ip))
+    .sort((a, b) => (b === state.selected) - (a === state.selected) || result.totals.get(b) - result.totals.get(a));
+  for (const ip of candidates) {
+    const [x, y] = positions.get(ip), left = x + radius(ip) + 3;
+    const box = [left, y - 7, left + name(ip).length * 6.3, y + 7];
+    if (boxes.some((other) => box[0] < other[2] && other[0] < box[2] && box[1] < other[3] && other[1] < box[3])) continue;
+    boxes.push(box);
+    labels.set(ip, svg("text", { class: "halo label", x: radius(ip) + 3, dy: ".35em" }, name(ip)));
+    place(ip);
+    chart.append(labels.get(ip));
+  }
+  $("chart").replaceChildren(chart);
+  // fit, then pan by dragging the background, zoom with the wheel, and move the nodes
+  let [width, height] = chartSize();
+  let [x, y] = [-width / 2, -height / 2];
+  const frame = () => chart.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
+  frame();
+  const cursor = (event) => new DOMPoint(event.clientX, event.clientY).matrixTransform(chart.getScreenCTM().inverse());
+  chart.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    const point = cursor(event), factor = event.deltaY > 0 ? 1.15 : 1 / 1.15;
+    x = point.x - (point.x - x) * factor; y = point.y - (point.y - y) * factor;
+    width *= factor; height *= factor;
+    frame();
+  }, { passive: false });
+  let moved = false;
+  chart.addEventListener("pointerdown", (event) => {
+    const origin = cursor(event);
+    const target = [...groups].find(([, group]) => group.contains(event.target))?.[0];
+    const start = target === undefined ? null : positions.get(target);
+    moved = false;
+    const move = (e) => {
+      const point = cursor(e), dx = point.x - origin.x, dy = point.y - origin.y;
+      if (!moved && Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 4) return;
+      moved = true;
+      if (start) {
+        positions.set(target, [start[0] + dx, start[1] + dy]);
+        place(target);
+        for (const [line, pair] of lines) if (pair.a === target || pair.b === target) stretch(line, pair);
+      } else { x -= dx; y -= dy; frame(); }
+    };
+    const stop = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", stop); };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", stop);
+  });
+  // the end of a drag is not a click
+  chart.addEventListener("click", (event) => { if (moved) event.stopPropagation(); }, true);
+}
+function drawWheel(result) {
+  const R = 300, WIDTH = 12, GAP = Math.min(0.02, 1 / result.shown.length);
+  const sums = new Map(result.shown.map((ip) => [ip, 0]));
+  for (const { a, b, value } of result.pairs) {
+    sums.set(a, sums.get(a) + value);
+    if (a !== b) sums.set(b, sums.get(b) + value);
+  }
+  const shown = result.shown.filter((ip) => sums.get(ip));
+  const total = shown.reduce((sum, ip) => sum + sums.get(ip), 0);
+  const scale = (2 * Math.PI - GAP * shown.length) / total;
+  const near = neighbours(result);
+  const point = (angle, radius) => `${radius * Math.sin(angle)} ${-radius * Math.cos(angle)}`;
+  const arc = (from, to, radius, sweep = 1) => `A${radius} ${radius} 0 ${Math.abs(to - from) > Math.PI ? 1 : 0} ${sweep} ${point(to, radius)}`;
+  const longest = Math.max(...shown.map((ip) => name(ip).length));
+  const size = R + WIDTH + 16 + longest * 6.2;
+  const chart = svg("svg", { viewBox: `${-size} ${-size} ${2 * size} ${2 * size}`, role: "group", "aria-label": "Wheel of the IP" });
+  const next = new Map(), nodes = [];
+  let angle = 0;
+  for (const ip of shown) {
+    const end = angle + sums.get(ip) * scale, middle = (angle + end) / 2;
+    next.set(ip, angle);
+    const outer = R + WIDTH, last = Math.min(end, angle + 2 * Math.PI - 0.001);
+    const group = svg("g", { class: "node" + (near && !near.has(ip) ? " dim" : "") },
+      svg("path", { fill: color(ip), d: `M${point(angle, R)}${arc(angle, last, R)}L${point(last, outer)}${arc(last, angle, outer, 0)}Z` }));
+    // small arcs would have overlapping labels
+    if ((end - angle + GAP) * outer > 11 || near?.has(ip)) {
+      const flip = middle > Math.PI, degrees = middle * 180 / Math.PI - 90;
+      group.append(svg("text", { dy: ".35em", "text-anchor": flip ? "end" : "start",
+        transform: `rotate(${degrees}) translate(${outer + 6}) ${flip ? "rotate(180)" : ""}` }, name(ip)));
+    }
+    tooltip(group, nodeTooltip(result, ip));
+    nodes.push(selectable(group, ip));
+    angle = end + GAP;
+  }
+  const take = (ip, value) => { const from = next.get(ip); next.set(ip, from + value * scale); return [from, from + value * scale]; };
+  for (const pair of result.pairs) {
+    const [a1, a2] = take(pair.a, pair.value), inner = R - 2;
+    let path = `M${point(a1, inner)}${arc(a1, a2, inner)}`;
+    if (pair.a === pair.b) path += `Q0 0 ${point(a1, inner)}Z`;
+    else {
+      const [b1, b2] = take(pair.b, pair.value);
+      path += `Q0 0 ${point(b1, inner)}${arc(b1, b2, inner)}Q0 0 ${point(a1, inner)}Z`;
+    }
+    const ribbon = svg("path", { class: "ribbon" + emphasis(result, pair.a, pair.b), d: path });
+    tooltip(ribbon, pairTooltip(pair));
+    chart.append(ribbon);
+  }
+  chart.append(...nodes);
+  $("chart").replaceChildren(chart);
+}
+function drawMatrix(result) {
+  const shown = result.shown, CELL = 16;
+  const index = new Map(shown.map((ip, i) => [ip, i]));
+  const margin = 10 + Math.max(...shown.map((ip) => name(ip).length)) * 6.4;
+  const near = neighbours(result);
+  const max = Math.max(...result.links.map((link) => link.value));
+  const size = margin + shown.length * CELL + 4;
+  const chart = svg("svg", { viewBox: `0 0 ${size} ${size}`, role: "group", "aria-label": "Matrix, sources in rows and destinations in columns" });
+  shown.forEach((ip, i) => {
+    const middle = margin + (i + 0.5) * CELL, dim = near && !near.has(ip) ? " dim" : "";
+    chart.append(
+      svg("line", { x1: margin, x2: size, y1: middle, y2: middle, stroke: "var(--grid)" }),
+      svg("line", { y1: margin, y2: size, x1: middle, x2: middle, stroke: "var(--grid)" }),
+      selectable(svg("text", { class: "node" + dim, x: margin - 5, y: middle, dy: ".35em", "text-anchor": "end" }, name(ip)), ip),
+      svg("text", { class: dim, dy: ".35em", transform: `translate(${middle} ${margin - 5}) rotate(-90)` }, name(ip)));
+  });
+  for (const link of result.links) {
+    if (!index.has(link.src) || !index.has(link.dst)) continue;
+    // logarithmic scale: a few links usually carry most of the traffic
+    const level = max > 1 ? Math.log(link.value) / Math.log(max) : 1;
+    const cell = svg("rect", { class: "cell" + emphasis(result, link.src, link.dst).replace(" on", ""),
+      x: margin + index.get(link.dst) * CELL + 1, y: margin + index.get(link.src) * CELL + 1,
+      width: CELL - 2, height: CELL - 2, rx: 2,
+      style: `fill: color-mix(in oklab, var(--high) ${Math.round(level * 100)}%, var(--low))` });
+    tooltip(cell, () => [full(link.value), `${name(link.src)} → ${name(link.dst)}`]);
+    chart.append(cell);
+  }
+  $("chart").replaceChildren(chart);
+}
+function drawTable(result) {
+  const links = result.links.filter((link) => !result.totals.has(state.selected) || link.src === state.selected || link.dst === state.selected);
+  const body = html("tbody");
+  for (const link of links.slice(0, MAX_ROWS)) {
+    body.append(html("tr", {}, html("td", {}, nameButton(link.src)), html("td", {}, nameButton(link.dst)),
+      html("td", { class: "number" }, plain.format(link.packets)), html("td", { class: "number" }, bytes(link.bytes))));
+  }
+  const head = html("thead", {}, html("tr", {}, html("th", {}, "Source"), html("th", {}, "Destination"),
+    html("th", { class: "number" }, "Packets"), html("th", { class: "number" }, "Bytes")));
+  $("chart").replaceChildren(html("div", { class: "scroll", tabindex: 0 }, html("table", {}, head, body)));
+  return links.length > MAX_ROWS ? `First ${MAX_ROWS} of ${plain.format(links.length)} links.` : "";
+}
+
+// ---- page ----
+function drawTimeline(periods) {
+  const chart = $("timeline"), width = chart.clientWidth || 800, HEIGHT = 64;
+  const max = Math.max(1, ...periods), step = width / periods.length;
+  chart.setAttribute("viewBox", `0 0 ${width} ${HEIGHT}`);
+  chart.replaceChildren(svg("line", { x1: 0, x2: width, y1: HEIGHT - 0.5, y2: HEIGHT - 0.5, stroke: "var(--axis)" }));
+  periods.forEach((value, i) => {
+    const active = i >= state.from && i < state.to;
+    const height = value ? Math.max(2, value / max * (HEIGHT - 6)) : 0;
+    const gap = step > 4 ? 2 : step > 2 ? 1 : 0;
+    const hit = svg("rect", { x: i * step, y: 0, width: step, height: HEIGHT, fill: "transparent" });
+    tooltip(hit, () => [full(value), `${time(i)} – ${time(i + 1)}`]);
+    chart.append(svg("rect", { x: i * step + gap / 2, y: HEIGHT - 1 - height, width: Math.min(24, step - gap), height,
+      fill: active ? "var(--private)" : "var(--axis)" }), hit);
+  });
+}
+function drawTiles(result) {
+  const tiles = [["Packets", compact.format(result.packets)], ["Volume", bytes(result.size)],
+    ["IP", plain.format(result.totals.size)], ["Links", plain.format(result.links.length)]];
+  $("tiles").replaceChildren(...tiles.map(([label, value]) =>
+    html("div", {}, html("span", { class: "muted" }, label), html("strong", {}, value))));
+}
+function drawDetails(result) {
+  const list = (entries) => {
+    const max = Math.max(...entries.map(([, value]) => value));
+    return html("ol", {}, ...entries.slice(0, 12).map(([ip, value]) => {
+      const meter = html("div", { class: "meter" });
+      meter.style.width = `${value / max * 100}%`;
+      return html("li", {}, html("div", { class: "row" }, nameButton(ip), html("span", { class: "number" }, format(value))), meter);
+    }));
+  };
+  const ip = state.selected;
+  if (!result.totals.has(ip)) {
+    $("details").replaceChildren(html("h2", {}, "Most active IP"),
+      list(result.ranked.map((other) => [other, result.totals.get(other)])),
+      html("p", { class: "muted" }, "Select an IP to see who it talks to."));
+    return;
+  }
+  const peers = new Map();
+  let sent = 0, received = 0;
+  for (const { src, dst, value } of result.links) {
+    if (src === ip) sent += value;
+    if (dst === ip) received += value;
+    if (src === ip || dst === ip) { const peer = src === ip ? dst : src; peers.set(peer, (peers.get(peer) ?? 0) + value); }
+  }
+  const clear = html("button", { type: "button" }, "Clear selection");
+  clear.addEventListener("click", () => select(ip));
+  $("details").replaceChildren(html("h2", {}, name(ip)),
+    html("p", { class: "muted" }, `${KINDS[DATA.ips[ip][1]]} · ${format(sent)} sent · ${format(received)} received · ${plain.format(peers.size)} ${peers.size > 1 ? "contacts" : "contact"}`),
+    html("h2", {}, "Main contacts"), list([...peers].sort((a, b) => b[1] - a[1])), clear);
+}
+function drawLegend(result) {
+  const legend = $("legend");
+  legend.replaceChildren();
+  if (state.view === "matrix") {
+    const max = Math.max(1, ...result.links.map((link) => link.value));
+    const low = max > 1 ? format(1) : "";
+    legend.append(html("span", {}, "rows: sources, columns: destinations"),
+      html("span", {}, low, html("i", { class: "ramp" }), full(max)));
+  } else if (state.view !== "table") {
+    const found = new Set(result.shown.map((ip) => DATA.ips[ip][1]));
+    for (const [kind, label] of Object.entries(KINDS)) {
+      if (!found.has(kind)) continue;
+      const dot = html("i");
+      dot.style.background = `var(--${kind})`;
+      legend.append(html("span", {}, dot, label));
+    }
+  }
+}
+function render() {
+  $("tooltip").hidden = true;
+  const result = compute();
+  for (const tab of $("tabs").children) tab.setAttribute("aria-selected", tab.dataset.view === state.view);
+  $("from").value = state.from; $("to").value = state.to;
+  $("from-text").textContent = time(state.from); $("to-text").textContent = time(state.to);
+  drawTimeline(result.periods);
+  drawTiles(result);
+  drawLegend(result);
+  $("note").textContent = "";
+  if (!result.links.length) {
+    $("chart").replaceChildren(html("p", { class: "muted empty" }, "No packet matches these filters."));
+    $("details").replaceChildren(html("p", { class: "muted" }, "No packet matches these filters."));
+    return;
+  }
+  drawDetails(result);
+  const note = { network: drawNetwork, wheel: drawWheel, matrix: drawMatrix, table: drawTable }[state.view](result);
+  const hidden = state.view !== "table" && result.shown.length < result.totals.size;
+  $("note").textContent = note || (hidden ? `Showing the ${result.shown.length} most active of ${plain.format(result.totals.size)} IP.` : "");
+}
+
+function setPeriod(from, to) {
+  state.from = Math.max(0, Math.min(from, DATA.periods - 1));
+  state.to = Math.min(DATA.periods, Math.max(to, state.from + 1));
+  render();
+}
+$("title").textContent = DATA.title;
+document.title = `${DATA.title} - IP-Link`;
+$("period").textContent = `${new Date(DATA.start * 1000).toLocaleString("en-GB")} – ${new Date((DATA.start + DATA.step * DATA.periods) * 1000).toLocaleString("en-GB")}`;
+for (const [number, label] of DATA.protocols) form.elements.protocol.append(html("option", { value: number }, label));
+for (const [view, label] of Object.entries(VIEWS)) {
+  const tab = html("button", { type: "button", role: "tab", "data-view": view }, label);
+  tab.addEventListener("click", () => { state.view = view; render(); });
+  $("tabs").append(tab, " ");
+}
+$("from").max = DATA.periods - 1; $("to").max = DATA.periods;
+$("from").addEventListener("input", (event) => setPeriod(Number(event.target.value), Math.max(state.to, Number(event.target.value) + 1)));
+$("to").addEventListener("input", (event) => setPeriod(Math.min(state.from, Number(event.target.value) - 1), Number(event.target.value)));
+$("timeline").addEventListener("pointerdown", (event) => {
+  const area = $("timeline").getBoundingClientRect();
+  const period = (e) => Math.max(0, Math.min(DATA.periods - 1, Math.floor((e.clientX - area.left) / area.width * DATA.periods)));
+  const origin = period(event);
+  const move = (e) => setPeriod(Math.min(origin, period(e)), Math.max(origin, period(e)) + 1);
+  const stop = (e) => {
+    removeEventListener("pointermove", move); removeEventListener("pointerup", stop);
+    if (period(e) === origin) setPeriod(0, DATA.periods); // a click selects everything
+  };
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", stop);
+});
+form.addEventListener("input", render);
+form.addEventListener("submit", (event) => event.preventDefault());
+form.addEventListener("reset", () => setTimeout(() => { state.selected = null; positions.clear(); setPeriod(0, DATA.periods); }));
+addEventListener("resize", () => drawTimeline(compute().periods));
+render();
+</script>
+</body>
+</html>

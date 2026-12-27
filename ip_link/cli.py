@@ -3,6 +3,8 @@
 import argparse
 import logging
 import sys
+import tempfile
+import webbrowser
 from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -74,6 +76,22 @@ def cmd_import(args: argparse.Namespace) -> None:
         args.output.unlink()
     count = write_database(read_packets(args), args.output)
     print(f"{count} packets stored in {args.output}", file=sys.stderr)
+
+
+def cmd_view(args: argparse.Namespace) -> None:
+    from ip_link.exporters.view import write_view
+
+    packets = list(read_packets(args))
+    if not packets:
+        raise IPLinkError("no packet found")
+    path = args.output
+    if path is None:
+        # a new private folder, since the page contains the traffic
+        path = Path(tempfile.mkdtemp(prefix="ip-link-")) / "view.html"
+    write_view(packets, args.input.name, path)
+    print(f"View written in {path}", file=sys.stderr)
+    if args.output is None:
+        webbrowser.open(path.as_uri())
 
 
 def cmd_text(args: argparse.Namespace) -> None:
@@ -268,6 +286,12 @@ def build_parser() -> argparse.ArgumentParser:
     stdout = "output file (default: standard output)"
     window = "PNG, SVG or PDF file (default: display in a window)"
 
+    add(
+        "view",
+        cmd_view,
+        "Interactive HTML page: network, wheel, matrix and table",
+        "HTML file (default: open a temporary file in the browser)",
+    )
     command = add(
         "import", cmd_import, "Store packets in a SQLite base, faster to read"
     )
