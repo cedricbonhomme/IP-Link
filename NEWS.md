@@ -1,6 +1,13 @@
 ## Release History
 
 
+### 1.0.1 (2026-12-29)
+
+- the project is now hosted on [SourceHut](https://sr.ht/~cedric/ip-link);
+- the documentation is now on [man.sr.ht](https://man.sr.ht/~cedric/ip-link/);
+- the links of the package and of the generated reports have been updated.
+
+
 ### 1.0.0 (2026-12-27)
 
 - a single `ip-link` command replaces all the scripts, see the
