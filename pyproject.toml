@@ -34,9 +34,10 @@ ip-link = "ip_link.cli:main"
 
 
 [project.urls]
-Homepage = "https://github.com/cedricbonhomme/IP-Link"
-Repository = "https://github.com/cedricbonhomme/IP-Link"
-Documentation = "https://ip-link.readthedocs.io"
+Homepage = "https://sr.ht/~cedric/ip-link"
+Repository = "https://git.sr.ht/~cedric/ip-link"
+Documentation = "https://man.sr.ht/~cedric/ip-link/"
+Issues = "https://todo.sr.ht/~cedric/ip-link"
 
 [tool.poetry]
 packages = [

@@ -1,12 +1,12 @@
 # IP-Link
 
-![IP-Link: see who talks to whom in a network capture](https://raw.githubusercontent.com/cedricbonhomme/IP-Link/master/docs/_static/images/banner.svg)
+![IP-Link: see who talks to whom in a network capture](https://git.sr.ht/~cedric/ip-link/blob/master/docs/_static/images/banner.svg)
 
-[IP-Link](https://github.com/cedricbonhomme/IP-Link) visualizes the relationships
+[IP-Link](https://sr.ht/~cedric/ip-link) visualizes the relationships
 between the IP addresses of a network capture. It quickly shows, for a given address,
 who it communicates with the most.
 
-![Interactive view](https://raw.githubusercontent.com/cedricbonhomme/IP-Link/master/docs/_static/images/view.png)
+![Interactive view](https://git.sr.ht/~cedric/ip-link/blob/master/docs/_static/images/view.png)
 
 
 ## Installation
@@ -20,8 +20,8 @@ $ pipx install ip-link
 Or, from a clone of the repository:
 
 ```bash
-$ git clone https://github.com/cedricbonhomme/IP-Link
-$ cd IP-Link/
+$ git clone https://git.sr.ht/~cedric/ip-link
+$ cd ip-link/
 $ poetry install
 $ poetry run ip-link --help
 ```
@@ -49,12 +49,26 @@ $ ip-link graphviz capture.pcap --ip 192.168.1.2 --port 443 | dot -Tpng -o graph
 
 ## Documentation
 
-The [documentation](https://ip-link.readthedocs.io) contains a tutorial and the
+The [documentation](https://man.sr.ht/~cedric/ip-link/) contains a tutorial and the
 description of all the commands.
 
 The scripts of the versions up to 0.4.1, such as `pcap_to_object.py`, have been replaced
 by the `ip-link` command. See
-[the equivalent of each script](https://ip-link.readthedocs.io/en/latest/migration.html).
+[the equivalent of each script](https://man.sr.ht/~cedric/ip-link/migration.md).
+
+
+## Contributing
+
+- [project page](https://sr.ht/~cedric/ip-link) and [source code](https://git.sr.ht/~cedric/ip-link) on SourceHut;
+- report the bugs on the [ticket tracker](https://todo.sr.ht/~cedric/ip-link);
+- send the patches to the [mailing list](https://lists.sr.ht/~cedric/public-inbox), with
+  [git send-email](https://git-send-email.io):
+
+```bash
+$ git config sendemail.to "~cedric/public-inbox@lists.sr.ht"
+$ git config format.subjectPrefix "PATCH ip-link"
+$ git send-email HEAD^
+```
 
 
 ## Donation

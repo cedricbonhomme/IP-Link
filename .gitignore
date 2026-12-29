@@ -16,7 +16,6 @@ dist/
 *.swp
 *~
 
-docs/_build/
 ip-link/captures/
 ip-link/data/
 captures/

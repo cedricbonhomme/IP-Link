@@ -4,7 +4,7 @@
 ### 1.0.0 (2026-12-27)
 
 - a single `ip-link` command replaces all the scripts, see the
-  [migration guide](https://ip-link.readthedocs.io/en/latest/migration.html);
+  [migration guide](https://man.sr.ht/~cedric/ip-link/migration.md);
 - new interactive view (`ip-link view`), which replaces MooWheel, the D3.js page and the
   3D graph;
 - the same filters for all the commands: date, address or network, port, protocol;

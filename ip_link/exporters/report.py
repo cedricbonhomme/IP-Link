@@ -22,7 +22,7 @@ img { max-width: 100%; }
 <body>
 """
 FOOTER = """<p><small>Generated with
-<a href="https://github.com/cedricbonhomme/IP-Link">IP-Link</a>.</small></p>
+<a href="https://sr.ht/~cedric/ip-link">IP-Link</a>.</small></p>
 </body>
 </html>
 """
