@@ -12,12 +12,13 @@ poetry run ip-link view capture.pcap                # run the command
 poetry run pytest                                   # all tests
 poetry run pytest tests/test_commands.py -k circos  # a single test
 poetry run pre-commit run --all-files               # pyupgrade, isort, black, flake8, pip-audit
-git subtree push --prefix=docs origin wiki          # publish the documentation
+make docs                                           # publish docs/ on man.sr.ht
+make release                                        # tag, push and publish on PyPI, after a confirmation
 ```
 
 The project is hosted on SourceHut: [project page](https://sr.ht/~cedric/ip-link), [code](https://git.sr.ht/~cedric/ip-link), [tickets](https://todo.sr.ht/~cedric/ip-link). Patches are sent to the mailing list. builds.sr.ht is not used, as it needs a paid account: the workflows below only run for what is pushed to the GitHub mirror (remote `github`).
 
-`.github/workflows/tests.yml` runs the tests on every supported Python version. Publishing a GitHub release runs `release.yml`, which uploads the package to PyPI; the tag must be `v` followed by the version of `pyproject.toml`.
+`.github/workflows/tests.yml` runs the tests on every supported Python version. Publishing a GitHub release runs `release.yml`, which uploads the package to PyPI; the tag must be `v` followed by the version of `pyproject.toml`. `make release` does all of this, once the version and `NEWS.md` are updated and committed.
 
 ## Architecture
 
@@ -41,7 +42,7 @@ The tests only cover the data given to the page. After changing the template, op
 
 ## Documentation
 
-`docs/` is the [wiki](https://man.sr.ht/~cedric/ip-link/) of the project on man.sr.ht, which serves the root of the `wiki` branch. This branch is generated from `docs/` by `git subtree`: never commit to it directly. man.sr.ht only serves Markdown files and images, so link to git.sr.ht for the other files. The title of a page is in its front matter, and its sections start at `#`.
+`docs/` is the [wiki](https://man.sr.ht/~cedric/ip-link/) of the project on man.sr.ht, which serves the root of the `wiki` branch. This branch is generated from `docs/` by `make docs`: never commit to it directly. man.sr.ht only serves Markdown files and images, so link to git.sr.ht for the other files. The title of a page is in its front matter, and its sections start at `#`.
 
 ## Conventions
 
