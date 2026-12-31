@@ -62,12 +62,13 @@ by the `ip-link` command. See
 - [project page](https://sr.ht/~cedric/ip-link) and [source code](https://git.sr.ht/~cedric/ip-link) on SourceHut;
 - report the bugs on the [ticket tracker](https://todo.sr.ht/~cedric/ip-link);
 - send the patches to the [mailing list](https://lists.sr.ht/~cedric/ip-link-devel), with
-  [git send-email](https://git-send-email.io):
+  [git send-email](https://git-send-email.io), after running the checks:
 
 ```bash
+$ poetry run pytest
+$ poetry run pre-commit run --all-files
 $ git config sendemail.to "~cedric/ip-link-devel@lists.sr.ht"
-$ git config format.subjectPrefix "PATCH ip-link"
-$ git send-email HEAD^
+$ git send-email origin/master
 ```
 
 
